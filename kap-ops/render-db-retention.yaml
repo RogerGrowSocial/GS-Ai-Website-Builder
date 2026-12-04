@@ -1,9 +1,8 @@
 databases:
   - name: kap-studio-preview-db
-    databaseName: kap_studio_preview_db
-    user: kap_studio_preview_db_user
     region: frankfurt
     plan: 0.1c-256mb
     diskSizeGB: 1
     ipAllowList: []
-    diskAutoscalingEnabled: false
+    storageAutoscalingEnabled: false
+    postgresMajorVersion: "18"
