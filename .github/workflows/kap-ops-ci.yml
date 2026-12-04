@@ -1,0 +1,69 @@
+name: KAP Studio - backend QA
+
+on:
+  push:
+    branches:
+      - feature/kap-medusa-hybrid
+    paths:
+      - 'kap-ops/**'
+      - '.github/workflows/kap-ops-ci.yml'
+  pull_request:
+    paths:
+      - 'kap-ops/**'
+      - '.github/workflows/kap-ops-ci.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  kap-backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: kap-ops
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Node 22
+        uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: kap-ops/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --ignore-scripts
+      - name: Syntax check
+        run: npm run check
+      - name: All KAP backend tests
+        run: npm test
+
+  postgres-backup-restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: kap_backup_ci
+          POSTGRES_PASSWORD: kap-disposable-ci-only
+          POSTGRES_DB: kap_backup_source_ci
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U kap_backup_ci -d kap_backup_source_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Real isolated PostgreSQL 18 backup and restore
+        run: |
+          docker run --rm --network host \
+            -e PGHOST=127.0.0.1 -e PGPORT=5432 \
+            -e PGUSER=kap_backup_ci -e PGDATABASE=kap_backup_source_ci \
+            -e PGPASSWORD=kap-disposable-ci-only -e KAP_BACKUP_TEST_ONLY=yes \
+            -v "$GITHUB_WORKSPACE/kap-ops:/workspace:ro" \
+            postgres:18 bash /workspace/scripts/test-backup-postgres.sh
