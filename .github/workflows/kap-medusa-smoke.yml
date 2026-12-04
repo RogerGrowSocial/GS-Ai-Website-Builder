@@ -54,6 +54,7 @@ jobs:
       AUTH_CORS: http://127.0.0.1:3000,http://127.0.0.1:9000
       WORKER_MODE: shared
       KAP_MEDUSA_DISABLE_ADMIN: 'true'
+      KAP_CI_CHECKOUT_ONLY: 'yes'
       CI_MEDUSA_ADMIN_EMAIL: ci-admin@kap.invalid
       CI_MEDUSA_ADMIN_PASSWORD: CI_DISPOSABLE_ONLY_NotForLive_2026
       NODE_OPTIONS: --max-old-space-size=4096
@@ -113,3 +114,6 @@ jobs:
           test "$code" = 401
           echo 'Medusa startup, KAP readiness route, and locked-down admin API confirmed'
           node scripts/studio-connector-smoke.mjs
+          npx medusa exec ./src/scripts/seed-ci-checkout.ts
+          node scripts/store-checkout-smoke.mjs
+          rm -f /tmp/kap-ci-checkout.json
