@@ -6,3 +6,19 @@ databases:
     ipAllowList: []
     storageAutoscalingEnabled: false
     postgresMajorVersion: "18"
+services:
+  - type: web
+    name: kap-studio-preview-2026
+    runtime: node
+    region: frankfurt
+    plan: free
+    repo: https://github.com/RogerGrowSocial/GS-Ai-Website-Builder
+    branch: fix/kap-db-retention-20261204
+    autoDeployTrigger: off
+    buildCommand: cd kap-ops && npm ci --omit=dev
+    startCommand: cd kap-ops && node recovery-preflight.js && npm start
+    envVars:
+      - key: KAP_RECOVERY_DATABASE_URL
+        fromDatabase:
+          name: kap-studio-preview-db
+          property: connectionString
